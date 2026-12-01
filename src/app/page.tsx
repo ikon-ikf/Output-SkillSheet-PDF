@@ -1,69 +1,110 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useEffect, useState } from "react";
+import PersonalForm from "@/components/PersonalForm";
+import ProjectForm from "@/components/ProjectForm";
+import SkillSheet from "@/components/SkillSheet";
+import { emptyPersonal, type Personal, type Project } from "@/lib/types";
+import { formatPeriod } from "@/lib/format";
+
+const STORAGE_KEY = "skillsheet:v1";
+
+export default function Page() {
+  const [personal, setPersonal] = useState<Personal>(emptyPersonal);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [editing, setEditing] = useState<Project | null>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const d = JSON.parse(raw);
+        setPersonal({ ...emptyPersonal, ...d.personal });
+        setProjects(d.projects ?? []);
+      }
+    } catch {}
+    setLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ personal, projects }));
+    } catch {}
+  }, [personal, projects, loaded]);
+
+  const submitProject = (p: Project) => {
+    setProjects((prev) =>
+      prev.some((x) => x.id === p.id) ? prev.map((x) => (x.id === p.id ? p : x)) : [...prev, p]
+    );
+    setEditing(null);
+  };
+
+  const remove = (id: string) => {
+    if (!confirm("この案件を削除しますか？")) return;
+    setProjects((prev) => prev.filter((x) => x.id !== id));
+    if (editing?.id === id) setEditing(null);
+  };
+
+  const move = (i: number, d: -1 | 1) =>
+    setProjects((prev) => {
+      const j = i + d;
+      if (j < 0 || j >= prev.length) return prev;
+      const next = [...prev];
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
+
+  const sortNewest = () =>
+    setProjects((prev) => [...prev].sort((a, b) => b.startMonth.localeCompare(a.startMonth)));
+
+  const exportPdf = () => {
+    const prev = document.title;
+    document.title = `スキルシート_${personal.initials || "名称未設定"}`;
+    window.print(); // 印刷ダイアログで「PDFに保存」を選択
+    document.title = prev;
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="layout">
+      <div className="editor no-print">
+        <h1 className="app-title">スキルシート作成</h1>
+        <PersonalForm value={personal} onChange={setPersonal} />
+        <ProjectForm editing={editing} onSubmit={submitProject} onCancel={() => setEditing(null)} />
+
+        <section className="card">
+          <h2>登録済みの案件（{projects.length}件）</h2>
+          {projects.length === 0 && <p className="muted">まだ案件がありません。</p>}
+          <ol className="project-list">
+            {projects.map((p, i) => (
+              <li key={p.id}>
+                <div>
+                  <strong>{p.name}</strong>
+                  <div className="muted">{formatPeriod(p)}</div>
+                </div>
+                <div className="row-actions">
+                  <button onClick={() => move(i, -1)} disabled={i === 0} aria-label="上へ">↑</button>
+                  <button onClick={() => move(i, 1)} disabled={i === projects.length - 1} aria-label="下へ">↓</button>
+                  <button onClick={() => setEditing(p)}>編集</button>
+                  <button className="danger" onClick={() => remove(p.id)}>削除</button>
+                </div>
+              </li>
+            ))}
+          </ol>
+          {projects.length > 1 && <button onClick={sortNewest}>開始月の新しい順に並べ替え</button>}
+        </section>
+
+        <div className="export-bar">
+          <button className="primary large" onClick={exportPdf}>PDF出力</button>
+          <span className="muted">印刷ダイアログで送信先を「PDFに保存」、用紙をA4にしてください。</span>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+      </div>
+
+      <div className="preview">
+        <p className="preview-label no-print">プレビュー（A4）</p>
+        <SkillSheet personal={personal} projects={projects} />
+      </div>
+    </main>
   );
 }
