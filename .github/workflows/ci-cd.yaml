@@ -1,0 +1,72 @@
+name: CI/CD
+
+on:
+  push:
+    branches:
+      - '**' # 記載を省略すれば全ブランチを対象にすることもできるが、記法の勉強のため記載
+
+jobs:
+  quality-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          package-manager-cache: false
+          # キャッシュは「今回導入しない」ため無効化（setup‐nodeの最新バージョンでは自動的に有効化される場合があるため）
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck # 以下package.jsonに記載のコマンド
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+  deploy:
+    needs: quality-check
+    if: ${{ github.ref == 'refs/heads/main' }} # 対象ブランチがmainなら実行
+    runs-on: ubuntu-latest
+
+    env: # 環境変数を定義
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          package-manager-cache: false
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@68.9.0
+
+      - name: Pull Vercel Environment
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+        # --yes : GitHub Actionsは対話型の環境ではないため確認プロンプトを省略する設定が必要
+
+      - name: Build Vercel Artifacts
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+        # 生成されるビルド成果物は「.vercel/output」に格納
+
+      - name: Deploy to Production
+        run: vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+        # --prebuilt : 生成済みのビルド成果物を使用
+        # --prod : 本番環境へデプロイ
