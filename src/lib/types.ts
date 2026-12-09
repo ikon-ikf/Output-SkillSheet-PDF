@@ -85,6 +85,9 @@ export const ProjectSchema = z
 // Project型はProjectSchemaの型推論で導出
 export type Project = z.infer<typeof ProjectSchema>;
 
+// UUID非生成
+export type ProjectDraft = Omit<Project, 'id'>;
+
 export const PROCESSES = [
     '要件定義',
     '基本設計',
@@ -106,8 +109,7 @@ export const emptyPersonal: Personal = {
     selfPR: '',
 };
 
-export const emptyProject = (): Project => ({
-    id: crypto.randomUUID(),
+export const emptyProject = (): ProjectDraft => ({
     name: '',
     startMonth: '',
     endMonth: '',

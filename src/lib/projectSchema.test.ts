@@ -1,4 +1,3 @@
-import { z } from 'zod';
 import { ProjectSchema, type Project } from './types';
 
 // 共通のデータ、テストケース毎の型定義
@@ -131,6 +130,12 @@ const runTests = (targetCases: TestCase[], sourceObj: CommnProjectData) => {
         });
     });
     console.table(resultTable);
+    if (resultTable.some((element) => element.passed === false)) {
+        // GitHub Actionsで成功・失敗の判断に使用
+        process.exitCode = 1;
+    } else {
+        process.exitCode = 0;
+    }
 };
 
 runTests(testCases, commnData);
