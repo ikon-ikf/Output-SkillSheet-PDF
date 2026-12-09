@@ -1,20 +1,21 @@
-import type { Personal, Project } from "@/lib/types";
-import { formatPeriod } from "@/lib/format";
+import type { Personal, Project } from '@/lib/types';
+import { formatPeriod } from '@/lib/format';
 
-type Props = { personal: Personal; projects: Project[] };
+type Props = {
+  personal: Personal;
+  projects: Project[];
+  dateStr: string;
+};
 
 const envRows = (p: Project): [string, string][] => [
-  ["OS", p.os],
-  ["言語", p.languages],
-  ["FW", p.frameworks],
-  ["DB", p.databases],
-  ["ツール", p.tools],
+  ['OS', p.os],
+  ['言語', p.languages],
+  ['FW', p.frameworks],
+  ['DB', p.databases],
+  ['ツール', p.tools],
 ];
 
-export default function SkillSheet({ personal, projects }: Props) {
-  const today = new Date();
-  const dateStr = `${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日現在`;
-
+export default function SkillSheet({ personal, projects, dateStr }: Props) {
   return (
     <div className="sheet" id="sheet">
       <header className="sheet-header">
@@ -40,7 +41,9 @@ export default function SkillSheet({ personal, projects }: Props) {
           </tr>
           <tr>
             <th>保有資格</th>
-            <td colSpan={5} className="pre">{personal.qualifications}</td>
+            <td colSpan={5} className="pre">
+              {personal.qualifications}
+            </td>
           </tr>
         </tbody>
       </table>
@@ -52,7 +55,9 @@ export default function SkillSheet({ personal, projects }: Props) {
 
       <section>
         <h2>業務経歴</h2>
-        {projects.length === 0 && <p className="muted">案件が登録されていません。</p>}
+        {projects.length === 0 && (
+          <p className="muted">案件が登録されていません。</p>
+        )}
         {projects.map((p, i) => (
           <article className="project" key={p.id}>
             <div className="project-head">
@@ -92,7 +97,11 @@ export default function SkillSheet({ personal, projects }: Props) {
                   </td>
                 </tr>
                 <tr>
-                  <th>アピール<br />ポイント</th>
+                  <th>
+                    アピール
+                    <br />
+                    ポイント
+                  </th>
                   <td className="pre">{p.appeal}</td>
                 </tr>
               </tbody>
