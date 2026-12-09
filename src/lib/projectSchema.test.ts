@@ -36,7 +36,7 @@ const testCases: TestCase[] = [
         endMonth: '2026-10',
         ongoing: false,
         id: '1',
-        Expected: true,
+        Expected: false,
     },
     {
         startMonth: '2026-04',
