@@ -35,38 +35,11 @@ jobs:
       - name: Build
         run: npm run build
 
-  deploy:
+  deploy: # Deploy処理をダミー処理に変更
     needs: quality-check
-    if: ${{ github.ref == 'refs/heads/main' }} # 対象ブランチがmainなら実行
+    if: ${{ github.ref == 'refs/heads/test/cd-needs-failure' }} # 疑似mainブランチとして設定
     runs-on: ubuntu-latest
-
-    env: # 環境変数を定義
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: '26'
-          package-manager-cache: false
-
-      - name: Install Vercel CLI
-        run: npm install --global vercel@68.9.0
-
-      - name: Pull Vercel Environment
-        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
-        # --yes : GitHub Actionsは対話型の環境ではないため確認プロンプトを省略する設定が必要
-
-      - name: Build Vercel Artifacts
-        run: vercel build --prod --token="$VERCEL_TOKEN"
-        # 生成されるビルド成果物は「.vercel/output」に格納
-
-      - name: Deploy to Production
-        run: vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
-        # --prebuilt : 生成済みのビルド成果物を使用
-        # --prod : 本番環境へデプロイ
+        run: echo "Deployment simulation succeeded."
