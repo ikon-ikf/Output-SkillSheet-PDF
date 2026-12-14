@@ -1,23 +1,18 @@
 import { ProjectSchema, type Project } from './types';
 
 // 共通のデータ、テストケース毎の型定義
-type CommnProjectData = Omit<
-    Project,
-    'id' | 'startMonth' | 'endMonth' | 'ongoing'
->;
-type TestId = { id: string };
-type Expected = { Expected: boolean };
-type TestCase = Pick<Project, 'startMonth' | 'endMonth' | 'ongoing'> &
-    TestId &
-    Expected;
-type resultArry = TestId &
-    Expected & {
-        actual: boolean; // safeParse()の結果
-        passed: boolean; // Expectedとactualの比較
-    };
+type CommonProjectData = Omit<Project, 'id' | 'startMonth' | 'endMonth' | 'ongoing'>;
+type TestId = { testId: string };
+type Expected = { expected: boolean };
+type TestCase = Pick<Project, 'id' | 'startMonth' | 'endMonth' | 'ongoing'> & TestId & Expected;
+type IdLessTestCase = Omit<TestCase, 'id'>;
+type TestResult = TestId & Expected & {
+	actual: boolean; // safeParse()の結果
+	passed: boolean; // expectedとactualの比較
+};
 
 // テストに影響しない共通の正常データ
-const commnData: CommnProjectData = {
+const commonData: CommonProjectData = {
     name: 'テストプロジェクト',
     processes: ['要件定義'],
     os: 'Windows',
@@ -29,104 +24,135 @@ const commnData: CommnProjectData = {
 };
 
 // テストケース毎のテスト番号・変更項目・期待結果の配列
-// id・Expected：テスト管理用の項目
+// testId・expected：テスト管理用の項目
 const testCases: TestCase[] = [
     {
         startMonth: '2026-04',
         endMonth: '2026-10',
         ongoing: false,
-        id: '1',
-        Expected: true,
+        testId: '1',
+				id: '1',
+        expected: true,
     },
     {
         startMonth: '2026-04',
         endMonth: '2026-04',
         ongoing: false,
-        id: '2',
-        Expected: true,
+        testId: '2',
+				id: '2',
+        expected: true,
     },
     {
         startMonth: '2026-04',
-        endMonth: '2026-03',
+        endMonth: '2026-03', // 終了月が開始月よりも前の日付
         ongoing: false,
-        id: '3',
-        Expected: false,
+        testId: '3',
+				id: '3',
+        expected: false,
+    },
+    {
+        startMonth: '2026-04',
+        endMonth: '', // ongoingが「false」で終了月が空
+        ongoing: false,
+        testId: '4',
+				id: '4',
+        expected: false,
     },
     {
         startMonth: '2026-04',
         endMonth: '',
-        ongoing: false,
-        id: '4',
-        Expected: false,
-    },
-    {
-        startMonth: '2026-04',
-        endMonth: '',
         ongoing: true,
-        id: '5',
-        Expected: true,
+        testId: '5',
+				id: '5',
+        expected: true,
     },
     {
         startMonth: '2026-04',
         endMonth: '2026-03',
         ongoing: true,
-        id: '6',
-        Expected: true,
+        testId: '6',
+				id: '6',
+        expected: true,
     },
     {
         startMonth: '2026-04',
-        endMonth: '2026-13',
+        endMonth: '2026-13', // 終了月が存在しない
         ongoing: false,
-        id: '7',
-        Expected: false,
+        testId: '7',
+				id: '7',
+        expected: false,
     },
     {
         startMonth: '2026-04',
-        endMonth: 'abc',
+        endMonth: 'abc', // 終了月が文字
         ongoing: false,
-        id: '8',
-        Expected: false,
+        testId: '8',
+				id: '8',
+        expected: false,
     },
     {
         startMonth: '2026-04',
         endMonth: 'abc',
         ongoing: true,
-        id: '9',
-        Expected: true,
+        testId: '9',
+				id: '9',
+        expected: true,
     },
     {
-        startMonth: '2026-00',
+        startMonth: '2026-00', // 開始月が不正
         endMonth: '2026-10',
         ongoing: false,
-        id: '10',
-        Expected: false,
+        testId: '10',
+				id: '10',
+        expected: false,
     },
     {
-        startMonth: '',
+        startMonth: '', // 開始月が空
         endMonth: '2026-10',
         ongoing: false,
-        id: '11',
-        Expected: false,
+        testId: '11',
+				id: '11',
+        expected: false,
     },
     {
-        startMonth: '2026-4',
+        startMonth: '2026-4', // 開始月が不正
         endMonth: '2026-10',
         ongoing: false,
-        id: '12',
-        Expected: false,
+        testId: '12',
+				id: '12',
+        expected: false,
+    },
+    {
+        startMonth: '2026-04',
+        endMonth: '2026-10',
+        ongoing: false,
+        testId: '13',
+				id: '',
+        expected: true,
     },
 ];
 
-const runTests = (targetCases: TestCase[], sourceObj: CommnProjectData) => {
-    const resultTable: resultArry[] = [];
+const idLessTestCases: IdLessTestCase[] = [
+    {
+      // idプロパティが存在しない
+        startMonth: '2026-04',
+        endMonth: '2026-10',
+        ongoing: false,
+        testId: '14',
+        expected: false,
+    },
+]
+
+const runTests = (targetCases: (TestCase | IdLessTestCase)[], sourceObj: CommonProjectData) => {
+    const resultTable: TestResult[] = [];
     targetCases.forEach((element) => {
         const projectData = { ...element, ...sourceObj };
         const result = ProjectSchema.safeParse(projectData);
         resultTable.push({
-            id: projectData.id,
-            Expected: projectData.Expected,
+            testId: projectData.testId,
+            expected: projectData.expected,
             actual: result.success,
-            passed: projectData.Expected === result.success,
+            passed: projectData.expected === result.success,
         });
     });
     console.table(resultTable);
@@ -138,4 +164,4 @@ const runTests = (targetCases: TestCase[], sourceObj: CommnProjectData) => {
     }
 };
 
-runTests(testCases, commnData);
+runTests([...testCases, ...idLessTestCases], commonData);

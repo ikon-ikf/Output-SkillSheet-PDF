@@ -18,9 +18,8 @@ export const isPatternMatch = (value: string): boolean => {
 };
 
 // frameworksのみ必須項目ではない理由はFWを使用しない案件を考慮しているため
-export const ProjectSchema = z
+export const ProjectDraftSchema = z
     .object({
-        id: z.string(),
         name: z
             .string()
             .trim()
@@ -82,11 +81,17 @@ export const ProjectSchema = z
         },
     );
 
+// スキーマから型導出
+export type ProjectDraft = z.infer<typeof ProjectDraftSchema>;
+
+// ProjectDraftを拡張してidのスキーマを生成
+export const ProjectSchema = ProjectDraftSchema.safeExtend({
+    id: z.string(),
+})
+
 // Project型はProjectSchemaの型推論で導出
 export type Project = z.infer<typeof ProjectSchema>;
 
-// UUID非生成
-export type ProjectDraft = Omit<Project, 'id'>;
 
 export const PROCESSES = [
     '要件定義',

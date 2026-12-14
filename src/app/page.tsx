@@ -103,7 +103,7 @@ export default function Page() {
         <ProjectForm
           key={editing?.id ?? 'new'}
           editing={editing}
-          onSubmit={submitProject}
+          onRegister={submitProject}
           onCancel={() => setEditing(null)}
         />
 
