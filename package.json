@@ -12,9 +12,11 @@
         "test": "tsx --test"
     },
     "dependencies": {
+        "@hookform/resolvers": "^7.0.14",
         "next": "16.4.6",
         "react": "19.3.0",
         "react-dom": "19.3.0",
+        "react-hook-form": "^7.93.0",
         "zod": "^4.6.7"
     },
     "devDependencies": {
